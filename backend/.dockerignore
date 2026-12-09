@@ -1,0 +1,14 @@
+node_modules
+dist
+build
+.tmp
+.cache
+.strapi
+.env
+.env.*
+public/uploads/*
+!public/uploads/.gitkeep
+types/generated
+*.tsbuildinfo
+Dockerfile
+.dockerignore

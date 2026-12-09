@@ -1,0 +1,40 @@
+# Private: legacy code, real business data, backups, image archives. Never commit.
+/private/
+*.xlsx
+*.xls
+*.csv
+*.tar
+*.tar.gz
+*.sql
+*.dump
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Node / Strapi
+node_modules/
+backend/dist/
+backend/build/
+backend/.tmp/
+backend/.cache/
+backend/.strapi/
+backend/public/uploads/*
+!backend/public/uploads/.gitkeep
+backend/types/generated/
+*.tsbuildinfo
+npm-debug.log*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# OS / editors
+.DS_Store
+*.swp
+.idea/
+.vscode/
+backend/.strapi-updater.json

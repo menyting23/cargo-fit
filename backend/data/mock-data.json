@@ -1,0 +1,39 @@
+{
+  "_comment": "Fictional demo data for cargo-fit. All names, refs and dimensions are made up. Dimensions are in metres. orientation: list of allowed rotation ids 0-5 (omit for all 6). [0, 4] keeps the item upright.",
+  "trucks": [
+    { "ref": "PICKUP-01", "name": "Pickup (open bed)", "length": 2.3, "width": 1.6, "height": 1.2 },
+    { "ref": "VAN-4W", "name": "4-wheel box van", "length": 3.0, "width": 1.7, "height": 1.8 },
+    { "ref": "BOX-6W", "name": "6-wheel box truck", "length": 6.0, "width": 2.3, "height": 2.4 },
+    { "ref": "CURTAIN-10W", "name": "10-wheel curtain-sider", "length": 7.5, "width": 2.4, "height": 2.6 }
+  ],
+  "customers": [
+    {
+      "ref": "CUST-ACME",
+      "name": "Acme Electronics (demo)",
+      "items": [
+        { "ref": "ACME-CTN-S", "name": "Small carton", "length": 0.4, "width": 0.3, "height": 0.3 },
+        { "ref": "ACME-CTN-M", "name": "Medium carton", "length": 0.6, "width": 0.4, "height": 0.4 },
+        { "ref": "ACME-TV-55", "name": "TV box 55in", "length": 1.35, "width": 0.18, "height": 0.85, "orientation": [0, 4] },
+        { "ref": "ACME-CRATE", "name": "Fragile crate", "length": 0.5, "width": 0.5, "height": 0.4, "orientation": [0, 4] }
+      ]
+    },
+    {
+      "ref": "CUST-NWF",
+      "name": "Northwind Foods (demo)",
+      "items": [
+        { "ref": "NWF-CTN-L", "name": "Large carton", "length": 0.8, "width": 0.6, "height": 0.5 },
+        { "ref": "NWF-PALLET", "name": "Euro pallet load", "length": 1.2, "width": 0.8, "height": 1.0, "orientation": [0, 4] },
+        { "ref": "NWF-DRUM", "name": "Drum (boxed)", "length": 0.6, "width": 0.6, "height": 0.9, "orientation": [0, 4] }
+      ]
+    },
+    {
+      "ref": "CUST-GLX",
+      "name": "Globex Hardware (demo)",
+      "items": [
+        { "ref": "GLX-TUBE", "name": "Tube bundle", "length": 1.5, "width": 0.25, "height": 0.25 },
+        { "ref": "GLX-TOOLBOX", "name": "Toolbox carton", "length": 0.55, "width": 0.35, "height": 0.3 },
+        { "ref": "GLX-PANEL", "name": "Panel pack", "length": 1.2, "width": 0.6, "height": 0.1, "orientation": [0, 4] }
+      ]
+    }
+  ]
+}

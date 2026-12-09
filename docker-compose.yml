@@ -1,0 +1,53 @@
+name: cargo-fit
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME:-cargofit}
+      POSTGRES_USER: ${DATABASE_USERNAME:-cargofit}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # not published on the host; uncomment for local DB tools
+    # ports: ["127.0.0.1:5432:5432"]
+
+  backend:
+    build: ./backend
+    image: cargo-fit-backend:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_CLIENT: postgres
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+    volumes:
+      - uploads:/opt/app/public/uploads
+    ports:
+      - "${BACKEND_PORT:-1337}:1337"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  dashboard:
+    build: ./dashboard
+    image: cargo-fit-dashboard:latest
+    restart: unless-stopped
+    environment:
+      STRAPI_URL: http://backend:1337
+      STRAPI_TOKEN: ${DASHBOARD_API_TOKEN:?set DASHBOARD_API_TOKEN in .env}
+    ports:
+      - "${DASHBOARD_PORT:-8050}:8050"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  uploads:

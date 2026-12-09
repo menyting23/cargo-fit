@@ -1,0 +1,39 @@
+{
+  "kind": "collectionType",
+  "collectionName": "trucks",
+  "info": {
+    "singularName": "truck",
+    "pluralName": "trucks",
+    "displayName": "Truck",
+    "description": "Truck type with internal cargo dimensions in metres"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "ref": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "name": {
+      "type": "string"
+    },
+    "length": {
+      "type": "decimal",
+      "required": true,
+      "min": 0
+    },
+    "width": {
+      "type": "decimal",
+      "required": true,
+      "min": 0
+    },
+    "height": {
+      "type": "decimal",
+      "required": true,
+      "min": 0
+    }
+  }
+}
