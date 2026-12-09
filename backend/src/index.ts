@@ -1,4 +1,5 @@
 import type { Core } from '@strapi/strapi';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -9,39 +10,66 @@ const CUSTOMER = 'api::customer.customer';
 const DASHBOARD_TOKEN_NAME = 'dashboard (read-only)';
 const DASHBOARD_PERMISSIONS = [TRUCK, ITEM, CUSTOMER].flatMap((uid) => [`${uid}.find`, `${uid}.findOne`]);
 
-type MockItem = { ref: string; name?: string; length: number; width: number; height: number; orientation?: unknown };
-type MockData = {
+type SeedItem = { ref: string; name?: string; length: number; width: number; height: number; orientation?: unknown };
+type SeedData = {
   trucks: { ref: string; name?: string; length: number; width: number; height: number }[];
-  customers: { ref: string; name?: string; items: MockItem[] }[];
+  customers: { ref: string; name?: string; items: SeedItem[] }[];
 };
 
+const DEFAULT_SEED_FILE = 'data/mock-data.json';
+
+/** ref -> documentId for every existing document of a content type. */
+async function refIndex(strapi: Core.Strapi, uid: any): Promise<Map<string, string>> {
+  const rows = await strapi.db.query(uid).findMany({ select: ['ref', 'documentId'] });
+  return new Map(rows.map((r: any) => [r.ref, r.documentId]));
+}
+
 /** Create or update a document identified by its unique `ref`. Returns the documentId. */
-async function upsertByRef(strapi: Core.Strapi, uid: any, data: Record<string, unknown>): Promise<string> {
+async function upsert(strapi: Core.Strapi, uid: any, index: Map<string, string>, data: Record<string, unknown>) {
   const docs = strapi.documents(uid);
-  const existing = await docs.findFirst({ filters: { ref: data.ref } } as any);
-  if (existing) {
-    await docs.update({ documentId: existing.documentId, data } as any);
-    return existing.documentId;
+  const documentId = index.get(data.ref as string);
+  if (documentId) {
+    await docs.update({ documentId, data } as any);
+    return documentId;
   }
   const created = await docs.create({ data } as any);
+  index.set(data.ref as string, created.documentId);
   return created.documentId;
 }
 
-/** Load fictional demo data (data/mock-data.json). Safe to run repeatedly. */
-async function seedMockData(strapi: Core.Strapi) {
-  const file = path.join(process.cwd(), 'data', 'mock-data.json');
-  const mock: MockData = JSON.parse(fs.readFileSync(file, 'utf8'));
-
-  for (const truck of mock.trucks) await upsertByRef(strapi, TRUCK, truck);
-
-  for (const customer of mock.customers) {
-    const itemIds: string[] = [];
-    for (const item of customer.items) itemIds.push(await upsertByRef(strapi, ITEM, item));
-    await upsertByRef(strapi, CUSTOMER, { ref: customer.ref, name: customer.name, items: itemIds });
+/**
+ * Load trucks/items/customers from a JSON seed file (SEED_DATA_FILE, default: the fictional demo
+ * data). Rows are upserted by `ref`; the seed is skipped when the file has not changed.
+ */
+async function seedData(strapi: Core.Strapi, file: string) {
+  const absolute = path.resolve(process.cwd(), file);
+  const raw = fs.readFileSync(absolute, 'utf8');
+  const hash = crypto.createHash('sha256').update(raw).digest('hex');
+  const store = strapi.store({ type: 'core', name: 'cargo-fit' });
+  if ((await store.get({ key: 'seed-hash' })) === hash) {
+    strapi.log.info(`[cargo-fit] seed file unchanged, skipping (${file})`);
+    return;
   }
 
+  const seed: SeedData = JSON.parse(raw);
+  const [trucks, items, customers] = await Promise.all([TRUCK, ITEM, CUSTOMER].map((uid) => refIndex(strapi, uid)));
+
+  for (const truck of seed.trucks) await upsert(strapi, TRUCK, trucks, truck);
+
+  const seenItems = new Map<string, string>();
+  for (const customer of seed.customers) {
+    const itemIds: string[] = [];
+    for (const item of customer.items) {
+      // an item can belong to several customers; write it only once per seed run
+      if (!seenItems.has(item.ref)) seenItems.set(item.ref, await upsert(strapi, ITEM, items, item));
+      itemIds.push(seenItems.get(item.ref)!);
+    }
+    await upsert(strapi, CUSTOMER, customers, { ref: customer.ref, name: customer.name, items: itemIds });
+  }
+
+  await store.set({ key: 'seed-hash', value: hash });
   strapi.log.info(
-    `[cargo-fit] mock data seeded: ${mock.trucks.length} trucks, ${mock.customers.length} customers`
+    `[cargo-fit] seeded from ${file}: ${seed.trucks.length} trucks, ${seenItems.size} items, ${seed.customers.length} customers`
   );
 }
 
@@ -76,11 +104,12 @@ export default {
   register(/* { strapi }: { strapi: Core.Strapi } */) {},
 
   async bootstrap({ strapi }: { strapi: Core.Strapi }) {
-    if (process.env.SEED_MOCK_DATA === 'true') {
+    if (process.env.SEED_DATA === 'true') {
+      const file = process.env.SEED_DATA_FILE || DEFAULT_SEED_FILE;
       try {
-        await seedMockData(strapi);
+        await seedData(strapi, file);
       } catch (err) {
-        strapi.log.error(`[cargo-fit] mock data seeding failed: ${(err as Error).message}`);
+        strapi.log.error(`[cargo-fit] seeding from ${file} failed: ${(err as Error).message}`);
       }
     }
 

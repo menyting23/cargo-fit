@@ -1,0 +1,10 @@
+# Overlay for running with real data from private/data/seed.json (gitignored).
+# Use through ./private-stack.sh, which runs it as a separate compose project ("cargo-fit-private")
+# so it gets its own containers and its own database volume, separate from the demo.
+services:
+  backend:
+    environment:
+      SEED_DATA: "true"
+      SEED_DATA_FILE: /opt/app/private-data/seed.json
+    volumes:
+      - ./private/data:/opt/app/private-data:ro

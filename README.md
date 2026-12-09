@@ -23,12 +23,32 @@ docker compose up -d --build
 
 When the backend starts it:
 
-- loads the demo data if `SEED_MOCK_DATA=true`. This is safe to repeat: rows are upserted by `ref`.
+- loads seed data if `SEED_DATA=true`. By default this is the fictional demo data; `SEED_DATA_FILE`
+  points to another file. Rows are upserted by `ref`, and the import is skipped when the file
+  hasn't changed.
 - creates or updates a **read-only** API token whose secret is `DASHBOARD_API_TOKEN`, which the
   dashboard then uses.
 
-To use your own data, set `SEED_MOCK_DATA=false` and add trucks, items and customers in the admin
-panel.
+## Running with real data (local only)
+
+Real data lives in `private/`, which git ignores. It runs as a separate stack with its own
+containers and database, so it never mixes with the demo.
+
+```bash
+# 1. Convert the spreadsheets into private/data/seed.json
+python3 -m venv tools/.venv && tools/.venv/bin/pip install -r tools/requirements.txt
+tools/.venv/bin/python tools/xlsx_to_seed.py --trucks private/source-data/<trucks>.xlsx \
+                                             --packages private/source-data/<packages>.xlsx
+
+# 2. Start the private stack (dashboard http://localhost:8051, Strapi http://localhost:1338/admin)
+./private-stack.sh up -d --build
+./private-stack.sh down          # stop; data stays in the cargo-fit-private_db-data volume
+```
+
+The converter only reads plate, size, type and dimensions from the truck sheet, and codes, names and
+dimensions from the package sheet. Rows with missing or implausible dimensions are skipped, and it
+prints a report of what was skipped. To update the data, re-run step 1 and restart the backend
+(`./private-stack.sh restart backend`).
 
 ## Data model
 
@@ -38,7 +58,7 @@ All dimensions are in metres.
 |---|---|
 | Truck | `ref` (unique), `name`, `length`, `width`, `height` (inner cargo box) |
 | Item | `ref` (unique), `name`, `length`, `width`, `height`, `orientation` |
-| Customer | `ref` (unique), `name`, `items` (one-to-many) |
+| Customer | `ref` (unique), `name`, `items` (many-to-many) |
 
 `orientation` is a JSON list of allowed rotations. Leave it empty to allow all six. Use `[0, 4]` to
 keep an item upright (it can still turn on the floor).
