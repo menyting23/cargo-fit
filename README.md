@@ -11,6 +11,8 @@ All data shipped in this repository is **fictional demo data** (`backend/data/mo
 
 ## Live demo
 
+**https://cargo-fit-demo.onrender.com/**
+
 The public demo runs only the dashboard, in standalone mode: it reads the demo JSON directly, with no
 Strapi and no database (`Dockerfile.demo`, deployed to Render via `render.yaml`). It's on Render's
 free plan, so the first visit after a while may take about a minute to wake up.
