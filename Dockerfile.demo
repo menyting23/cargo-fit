@@ -1,0 +1,23 @@
+# Standalone public demo: dashboard only, reads the fictional demo data. No Strapi, no database.
+# Build from the repo root:  docker build -f Dockerfile.demo -t cargo-fit-demo .
+FROM python:3.14-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    DATA_FILE=/opt/dashboard/mock-data.json \
+    MAX_ITEMS=600 \
+    PORT=8050
+WORKDIR /opt/dashboard
+
+COPY dashboard/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY dashboard/app.py .
+COPY dashboard/cargo_fit ./cargo_fit
+COPY backend/data/mock-data.json .
+
+RUN useradd --system --no-create-home app
+USER app
+EXPOSE 8050
+# hosting platforms (Render, Hugging Face, Cloud Run...) pass the port in $PORT
+CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${PORT} --workers 2 --timeout 60 app:server"]

@@ -1,0 +1,16 @@
+# Render Blueprint for the public demo (dashboard only, fictional data).
+# Deploy: https://dashboard.render.com/blueprint/new -> pick this repo.
+services:
+  - type: web
+    name: cargo-fit-demo
+    runtime: docker
+    dockerfilePath: ./Dockerfile.demo
+    dockerContext: .
+    plan: free
+    autoDeploy: true
+    healthCheckPath: /
+    buildFilter:
+      paths:
+        - Dockerfile.demo
+        - dashboard/**
+        - backend/data/mock-data.json

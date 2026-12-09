@@ -9,6 +9,18 @@ Load planner for delivery trucks. Pick a truck and a customer's packages, and ca
 
 All data shipped in this repository is **fictional demo data** (`backend/data/mock-data.json`).
 
+## Live demo
+
+The public demo runs only the dashboard, in standalone mode: it reads the demo JSON directly, with no
+Strapi and no database (`Dockerfile.demo`, deployed to Render via `render.yaml`). It's on Render's
+free plan, so the first visit after a while may take about a minute to wake up.
+
+```bash
+docker build -f Dockerfile.demo -t cargo-fit-demo . && docker run -p 8050:8050 cargo-fit-demo
+```
+
+Standalone mode is enabled with `DATA_FILE=<seed.json>`; without it the dashboard talks to Strapi.
+
 ## Quick start (Docker)
 
 ```bash

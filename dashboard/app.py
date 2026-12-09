@@ -7,13 +7,16 @@ import os
 import dash_bootstrap_components as dbc
 from dash import ALL, Dash, Input, Output, Patch, State, callback, ctx, dcc, html, no_update
 
+from cargo_fit.local_source import LocalDataSource
 from cargo_fit.packing import pack
 from cargo_fit.plot import empty_figure, plot_result
 from cargo_fit.strapi_client import StrapiClient, StrapiError
 
 MAX_ITEMS = int(os.environ.get("MAX_ITEMS", "2000"))
 
-client = StrapiClient()
+# DATA_FILE set -> standalone mode (reads a seed JSON, e.g. the public demo); otherwise Strapi.
+DATA_FILE = os.environ.get("DATA_FILE")
+client = LocalDataSource(DATA_FILE) if DATA_FILE else StrapiClient()
 
 app = Dash(__name__, title="cargo-fit", external_stylesheets=[dbc.themes.DARKLY])
 server = app.server
@@ -79,6 +82,16 @@ app.layout = dbc.Container(
         dcc.Store(id="item-options", data=[]),
         dcc.Store(id="row-counter", data=1),
         html.H3("cargo-fit", className="my-3"),
+        dbc.Alert(
+            [
+                "Live demo with fictional data. Pick a truck and a customer, add items, then Calculate. ",
+                html.A("Source on GitHub", href="https://github.com/menyting23/cargo-fit", target="_blank"),
+            ],
+            color="info",
+            className="py-2",
+        )
+        if DATA_FILE
+        else None,
         dbc.Row(
             [
                 dbc.Col(controls, md=4, lg=3),
